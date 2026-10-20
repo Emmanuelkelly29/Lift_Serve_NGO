@@ -63,18 +63,22 @@
     <div class="content-section">
       <h2>Make a Donation</h2>
       <div class="donation-form-wrap">
+        <div class="form-group"><label>Currency</label>
+          <select id="donateCurrency" class="donate-currency-select" onchange="setDonateCurrency(this.value)"></select>
+          <p class="donate-currency-note">Nigerian cards work best with NGN. USD, GBP, EUR and other international currencies need international cards enabled on Flutterwave.</p>
+        </div>
         <div class="form-group"><label>Donation Amount</label>
           <div class="amount-buttons">
-            <button class="amount-btn" onclick="selectAmount(25,this)">$25</button>
-            <button class="amount-btn" onclick="selectAmount(50,this)">$50</button>
-            <button class="amount-btn" onclick="selectAmount(100,this)">$100</button>
-            <button class="amount-btn" onclick="selectAmount(250,this)">$250</button>
-            <button class="amount-btn" onclick="selectAmount(500,this)">$500</button>
-            <button class="amount-btn" onclick="selectAmount(1000,this)">$1000</button>
+            <button class="amount-btn" data-usd="25" onclick="selectAmount(25,this)">$25</button>
+            <button class="amount-btn" data-usd="50" onclick="selectAmount(50,this)">$50</button>
+            <button class="amount-btn" data-usd="100" onclick="selectAmount(100,this)">$100</button>
+            <button class="amount-btn" data-usd="250" onclick="selectAmount(250,this)">$250</button>
+            <button class="amount-btn" data-usd="500" onclick="selectAmount(500,this)">$500</button>
+            <button class="amount-btn" data-usd="1000" onclick="selectAmount(1000,this)">$1000</button>
           </div>
           <div class="form-group" style="margin-top:.8rem;">
-            <label>Custom Amount ($)</label>
-            <input type="number" id="donateCustomAmount" min="1" placeholder="Enter amount" oninput="donateAmount=parseFloat(this.value)||0;document.querySelectorAll('.amount-btn').forEach(b=>b.classList.remove('selected'));">
+            <label id="donateCustomLabel">Custom Amount</label>
+            <input type="number" id="donateCustomAmount" min="1" placeholder="Enter amount" oninput="donateUsdPreset=0;donateAmount=parseFloat(this.value)||0;document.querySelectorAll('.donation-form-wrap .amount-btn').forEach(b=>b.classList.remove('selected'));">
           </div>
         </div>
         <div class="form-group"><label>Donation Type</label>

@@ -188,7 +188,7 @@ window.saveDonationRecord = async function(provider, donor, result) {
       email: donor.email,
       phone: donor.phone || '',
       amount: donor.amount,
-      currency: 'USD',
+      currency: donor.currency || 'USD',
       status: 'successful',
       transactionId: String(result.transaction_id || result.reference || ''),
       createdAt: serverTimestamp()

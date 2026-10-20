@@ -15,7 +15,7 @@ window.LISAF_CONFIG = {
 
   adminPassword: "LISAFadmin2025",
 
-  flutterwavePublicKey: "FLWPUBK_TEST-c18981d0c452bafd4f1997e443e3cc7d-X",
+  flutterwavePublicKey: "FLWPUBK-1250ff250ab85f5a4355b68cd1604c95-X",
 
   cloudinary: {
     cloudName: "dedskziix",

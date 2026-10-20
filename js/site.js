@@ -100,7 +100,7 @@ function filterFaqs(term) {
 â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 const chatResponses = {
   hello:'Hello! How can I help you today?', hi:'Hi there! How can I assist you?',
-  donate:'You can donate via Flutterwave on our Donate page. We also accept bank transfers.',
+  donate:'You can donate via Flutterwave on our Donate page in NGN, USD, GBP, GHS and more. We also accept bank transfers.',
   volunteer:'Visit our Get Involved page to apply as a volunteer!',
   programs:'We offer Scholarship Support, School Supplies, Community Learning Centers, and Mentorship programs.',
   contact:'Call us at +2348031114594 (Nigeria) or +1 (208) 992-6233 (USA). Or email michael@liftandservefoundation.com.',
@@ -136,10 +136,76 @@ document.getElementById('chatbotInput')?.addEventListener('keypress', e => { if(
 /* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
    PAYMENT â€” page donate section
 â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+const DONATE_CURRENCIES = [
+  { code: 'NGN', symbol: '\u20a6', name: 'Nigerian Naira', options: 'card,ussd,banktransfer' },
+  { code: 'USD', symbol: '$', name: 'US Dollar', options: 'card' },
+  { code: 'GBP', symbol: '\u00a3', name: 'British Pound', options: 'card' },
+  { code: 'GHS', symbol: 'GH\u20b5', name: 'Ghana Cedi', options: 'card,mobilemoneyghana' },
+  { code: 'EUR', symbol: '\u20ac', name: 'Euro', options: 'card' },
+  { code: 'CAD', symbol: 'CA$', name: 'Canadian Dollar', options: 'card' },
+  { code: 'KES', symbol: 'KSh', name: 'Kenyan Shilling', options: 'card,mpesa' },
+  { code: 'ZAR', symbol: 'R', name: 'South African Rand', options: 'card' }
+];
+const FX_FALLBACK = { USD: 1, NGN: 1480, GBP: 0.78, GHS: 12.4, EUR: 0.92, CAD: 1.38, KES: 129, ZAR: 18 };
+let fxRates = Object.assign({}, FX_FALLBACK);
+let donateCurrency = 'NGN';
 let donateAmount = 0;
+let donateUsdPreset = 0;
+let modalDonateAmt = 0;
+let modalUsdPreset = 0;
+
+function getDonateCurrency() {
+  return DONATE_CURRENCIES.find(c => c.code === donateCurrency) || DONATE_CURRENCIES[0];
+}
+function convertFromUsd(usd, code) {
+  const rate = fxRates[code] || 1;
+  const n = usd * rate;
+  return ['NGN', 'KES', 'GHS', 'ZAR'].includes(code) ? Math.round(n) : Math.round(n * 100) / 100;
+}
+function formatDonateMoney(amount, code) {
+  const cur = DONATE_CURRENCIES.find(c => c.code === code) || getDonateCurrency();
+  const n = Number(amount || 0);
+  const rounded = ['NGN', 'KES', 'GHS', 'ZAR'].includes(code) ? Math.round(n) : Math.round(n);
+  return cur.symbol + rounded.toLocaleString();
+}
+function fillCurrencySelect(selectEl) {
+  if (!selectEl) return;
+  selectEl.innerHTML = DONATE_CURRENCIES.map(c =>
+    '<option value="' + c.code + '">' + c.code + ' — ' + c.name + '</option>'
+  ).join('');
+  selectEl.value = donateCurrency;
+}
+function refreshDonateAmountLabels() {
+  document.querySelectorAll('.donation-form-wrap .amount-btn, #donateModalOverlay .amount-btn').forEach(btn => {
+    const match = (btn.getAttribute('onclick') || '').match(/(\d+)/);
+    const usd = parseFloat(btn.dataset.usd || (match && match[1]) || 0);
+    if (!usd) return;
+    btn.dataset.usd = String(usd);
+    btn.textContent = formatDonateMoney(convertFromUsd(usd, donateCurrency), donateCurrency);
+  });
+  const customLabel = document.getElementById('donateCustomLabel');
+  if (customLabel) customLabel.textContent = 'Custom Amount (' + getDonateCurrency().code + ')';
+  const customInput = document.getElementById('donateCustomAmount');
+  if (customInput) customInput.placeholder = 'Enter amount in ' + getDonateCurrency().code;
+  const modalCustom = document.getElementById('modalCustomAmt');
+  if (modalCustom) modalCustom.placeholder = 'Or enter custom amount (' + getDonateCurrency().code + ')';
+  const pageSelect = document.getElementById('donateCurrency');
+  if (pageSelect) pageSelect.value = donateCurrency;
+  const modalSelect = document.getElementById('modalCurrency');
+  if (modalSelect) modalSelect.value = donateCurrency;
+  updateModalDisplay();
+}
+function setDonateCurrency(code) {
+  donateCurrency = code;
+  if (donateUsdPreset) donateAmount = convertFromUsd(donateUsdPreset, donateCurrency);
+  if (modalUsdPreset) modalDonateAmt = convertFromUsd(modalUsdPreset, donateCurrency);
+  refreshDonateAmountLabels();
+}
 function selectAmount(n, btn) {
-  donateAmount = n;
-  document.getElementById('donateCustomAmount').value = '';
+  donateUsdPreset = n;
+  donateAmount = convertFromUsd(n, donateCurrency);
+  const custom = document.getElementById('donateCustomAmount');
+  if (custom) custom.value = '';
   document.querySelectorAll('.donation-form-wrap .amount-btn').forEach(b => b.classList.remove('selected'));
   btn.classList.add('selected');
 }
@@ -149,44 +215,53 @@ function getDonateData() {
   const last  = document.getElementById('donorLast')?.value?.trim();
   const email = document.getElementById('donorEmail')?.value?.trim();
   const phone = document.getElementById('donorPhone')?.value?.trim();
-  if (!first||!email) { alert('Please fill in your name and email.'); return null; }
+  if (!first || !email) { alert('Please fill in your name and email.'); return null; }
   if (amt < 1) { alert('Please select or enter a donation amount.'); return null; }
-  return { name: first+' '+last, email, phone, amount: amt };
+  return { name: first + ' ' + last, email, phone, amount: amt, currency: donateCurrency };
 }
-function triggerDonateFlutterwave() { const d=getDonateData(); if(!d) return; runFlutterwave(d); }
+function triggerDonateFlutterwave() { const d = getDonateData(); if (!d) return; runFlutterwave(d); }
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-   PAYMENT â€” modal
-â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
-let modalDonateAmt = 0;
-function openDonateModal() { document.getElementById('donateModalOverlay').classList.add('active'); }
+function ensureModalCurrencySelect() {
+  const overlay = document.getElementById('donateModalOverlay');
+  if (!overlay || document.getElementById('modalCurrency')) return;
+  const heading = overlay.querySelector('h3');
+  if (!heading) return;
+  const wrap = document.createElement('div');
+  wrap.innerHTML = '<label style="display:block;font-weight:600;margin-bottom:.35rem;">Currency</label><select id="modalCurrency" class="modal-input donate-currency-select" onchange="setDonateCurrency(this.value)"></select>';
+  heading.insertAdjacentElement('afterend', wrap);
+}
+function openDonateModal() {
+  ensureModalCurrencySelect();
+  fillCurrencySelect(document.getElementById('modalCurrency'));
+  refreshDonateAmountLabels();
+  document.getElementById('donateModalOverlay').classList.add('active');
+}
 function closeDonateModal(){ document.getElementById('donateModalOverlay').classList.remove('active'); }
-document.getElementById('donateModalOverlay')?.addEventListener('click', e => { if(e.target===e.currentTarget) closeDonateModal(); });
+document.getElementById('donateModalOverlay')?.addEventListener('click', e => { if (e.target === e.currentTarget) closeDonateModal(); });
 function setModalAmount(n, btn) {
-  modalDonateAmt = n;
-  document.getElementById('modalCustomAmt').value = '';
+  modalUsdPreset = n;
+  modalDonateAmt = convertFromUsd(n, donateCurrency);
+  const custom = document.getElementById('modalCustomAmt');
+  if (custom) custom.value = '';
   document.querySelectorAll('#donateModalOverlay .amount-btn').forEach(b => b.classList.remove('selected'));
   btn.classList.add('selected');
   updateModalDisplay();
 }
-function updateModalDisplay() { document.getElementById('modalAmtDisplay').textContent = '$'+(modalDonateAmt||0); }
+function updateModalDisplay() {
+  const el = document.getElementById('modalAmtDisplay');
+  if (el) el.textContent = formatDonateMoney(modalDonateAmt || 0, donateCurrency);
+}
 function getModalData() {
   const name  = document.getElementById('modalName').value.trim();
   const email = document.getElementById('modalEmail').value.trim();
   const phone = document.getElementById('modalPhone').value.trim();
   const amt   = modalDonateAmt || parseFloat(document.getElementById('modalCustomAmt').value) || 0;
-  if (!name||!email) { alert('Please enter your name and email.'); return null; }
+  if (!name || !email) { alert('Please enter your name and email.'); return null; }
   if (amt < 1) { alert('Please select or enter a donation amount.'); return null; }
-  return { name, email, phone, amount: amt };
+  return { name, email, phone, amount: amt, currency: donateCurrency };
 }
-function modalPayFlutterwave() { const d=getModalData(); if(!d) return; closeDonateModal(); runFlutterwave(d); }
+function modalPayFlutterwave() { const d = getModalData(); if (!d) return; closeDonateModal(); runFlutterwave(d); }
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-/* ──────────────────────────────
-   FLUTTERWAVE
-   ⚠  Replace the public key in config.js with your real key
-   Flutterwave: https://dashboard.flutterwave.com â†’ Settings â†’ API Keys
-â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 /* Payment SDKs */
 function loadScript(src) {
   return new Promise((resolve, reject) => {
@@ -222,23 +297,45 @@ async function runFlutterwave(d) {
     alert('Unable to load Flutterwave checkout. Please disable any ad blocker/privacy blocker for this site, refresh, and try again.');
     return;
   }
+  const cur = DONATE_CURRENCIES.find(c => c.code === (d.currency || donateCurrency)) || getDonateCurrency();
   FlutterwaveCheckout({
     public_key: (window.LISAF_CONFIG?.flutterwavePublicKey || ""),
     tx_ref:     "LISAF-FLW-" + Date.now(),
     amount:     d.amount,
-    currency:   "USD",
-    payment_options: "card,mobilemoneyghana,ussd,banktransfer",
+    currency:   cur.code,
+    payment_options: cur.options,
     customer: { email: d.email, phone_number: d.phone, name: d.name },
     customizations: { title:"Lift and Serve All Foundation", description:"Donation to support children's education", logo:"logo.png" },
     callback: function(res) {
       if (res.status === "successful") {
         window.saveDonationRecord?.('flutterwave', d, res);
-        alert("Thank you, "+d.name+"! Donation of $"+d.amount+" received.\nTransaction ID: "+res.transaction_id);
+        alert("Thank you, "+d.name+"! Donation of "+formatDonateMoney(d.amount, cur.code)+" received.\nTransaction ID: "+res.transaction_id);
       }
     },
     onclose: function(){}
   });
 }
+
+async function loadDonateFxRates() {
+  try {
+    const res = await fetch('https://open.er-api.com/v6/latest/USD');
+    const data = await res.json();
+    if (!data || !data.rates) return;
+    DONATE_CURRENCIES.forEach(c => {
+      if (data.rates[c.code]) fxRates[c.code] = data.rates[c.code];
+    });
+    refreshDonateAmountLabels();
+  } catch (e) {}
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  ensureModalCurrencySelect();
+  fillCurrencySelect(document.getElementById('donateCurrency'));
+  fillCurrencySelect(document.getElementById('modalCurrency'));
+  document.getElementById('modalCustomAmt')?.addEventListener('input', () => { modalUsdPreset = 0; });
+  refreshDonateAmountLabels();
+  loadDonateFxRates();
+});
 
 /* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
    DONATE PAGE AMOUNT BUTTONS
