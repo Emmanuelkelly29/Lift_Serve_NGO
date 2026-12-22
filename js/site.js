@@ -95,9 +95,7 @@ function filterFaqs(term) {
   });
 }
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-   CHATBOT
-â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 const chatResponses = {
   hello:'Hello! How can I help you today?', hi:'Hi there! How can I assist you?',
   donate:'You can donate via Flutterwave on our Donate page in NGN, USD, GBP, GHS and more. We also accept bank transfers.',
@@ -295,42 +293,6 @@ async function runFlutterwave(d) {
     || "https://flutterwave.com/donate/ta4uslpu3qak";
   window.location.href = donationUrl;
 }
-
-/* Legacy inline checkout removed; donations now open the Flutterwave donation page. */
-/*
-async function runFlutterwave(d) {
-  try {
-    await ensureFlutterwave();
-  } catch (e) {
-    alert('Unable to load Flutterwave checkout. Please disable any ad blocker/privacy blocker for this site, refresh, and try again.');
-    return;
-  }
-  const cur = DONATE_CURRENCIES.find(c => c.code === (d.currency || donateCurrency)) || getDonateCurrency();
-  const customer = { email: d.email, name: d.name };
-  if (d.phone) customer.phone_number = d.phone;
-  FlutterwaveCheckout({
-    public_key: (window.LISAF_CONFIG?.flutterwavePublicKey || ""),
-    tx_ref:     "LISAF-FLW-" + Date.now(),
-    amount:     d.amount,
-    currency:   cur.code,
-    country:    cur.country,
-    payment_options: cur.options,
-    customer,
-    customizations: {
-      title: "Lift and Serve All Foundation",
-      description: "Donation to support children's education",
-      logo: "https://liftandserveallfoundation.com/favicon.png"
-    },
-    callback: function(res) {
-      if (res.status === "successful") {
-        window.saveDonationRecord?.('flutterwave', d, res);
-        alert("Thank you, "+d.name+"! Donation of "+formatDonateMoney(d.amount, cur.code)+" received.\nTransaction ID: "+res.transaction_id);
-      }
-    },
-    onclose: function(){}
-  });
-}
-*/
 
 async function loadDonateFxRates() {
   try {
