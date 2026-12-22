@@ -1,5 +1,5 @@
 /* Cache static assets + Cloudinary images for faster repeat visits */
-const CACHE = 'lisaf-v7';
+const CACHE = 'lisaf-v9';
 const PRECACHE = [
   './',
   './index.html',

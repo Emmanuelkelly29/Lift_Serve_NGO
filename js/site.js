@@ -137,14 +137,14 @@ document.getElementById('chatbotInput')?.addEventListener('keypress', e => { if(
    PAYMENT â€” page donate section
 â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 const DONATE_CURRENCIES = [
-  { code: 'NGN', symbol: '\u20a6', name: 'Nigerian Naira', options: 'card,ussd,banktransfer' },
-  { code: 'USD', symbol: '$', name: 'US Dollar', options: 'card' },
-  { code: 'GBP', symbol: '\u00a3', name: 'British Pound', options: 'card' },
-  { code: 'GHS', symbol: 'GH\u20b5', name: 'Ghana Cedi', options: 'card,mobilemoneyghana' },
-  { code: 'EUR', symbol: '\u20ac', name: 'Euro', options: 'card' },
-  { code: 'CAD', symbol: 'CA$', name: 'Canadian Dollar', options: 'card' },
-  { code: 'KES', symbol: 'KSh', name: 'Kenyan Shilling', options: 'card,mpesa' },
-  { code: 'ZAR', symbol: 'R', name: 'South African Rand', options: 'card' }
+  { code: 'NGN', symbol: '\u20a6', name: 'Nigerian Naira', options: 'card, ussd, banktransfer', country: 'NG' },
+  { code: 'USD', symbol: '$', name: 'US Dollar', options: 'card', country: 'NG' },
+  { code: 'GBP', symbol: '\u00a3', name: 'British Pound', options: 'card', country: 'NG' },
+  { code: 'GHS', symbol: 'GH\u20b5', name: 'Ghana Cedi', options: 'card, mobilemoneyghana', country: 'GH' },
+  { code: 'EUR', symbol: '\u20ac', name: 'Euro', options: 'card', country: 'NG' },
+  { code: 'CAD', symbol: 'CA$', name: 'Canadian Dollar', options: 'card', country: 'NG' },
+  { code: 'KES', symbol: 'KSh', name: 'Kenyan Shilling', options: 'card, mpesa', country: 'KE' },
+  { code: 'ZAR', symbol: 'R', name: 'South African Rand', options: 'card', country: 'ZA' }
 ];
 const FX_FALLBACK = { USD: 1, NGN: 1480, GBP: 0.78, GHS: 12.4, EUR: 0.92, CAD: 1.38, KES: 129, ZAR: 18 };
 let fxRates = Object.assign({}, FX_FALLBACK);
@@ -291,6 +291,14 @@ async function ensureFlutterwave() {
 
 
 async function runFlutterwave(d) {
+  const donationUrl = window.LISAF_CONFIG?.flutterwaveDonationUrl
+    || "https://flutterwave.com/donate/ta4uslpu3qak";
+  window.location.href = donationUrl;
+}
+
+/* Legacy inline checkout removed; donations now open the Flutterwave donation page. */
+/*
+async function runFlutterwave(d) {
   try {
     await ensureFlutterwave();
   } catch (e) {
@@ -298,14 +306,21 @@ async function runFlutterwave(d) {
     return;
   }
   const cur = DONATE_CURRENCIES.find(c => c.code === (d.currency || donateCurrency)) || getDonateCurrency();
+  const customer = { email: d.email, name: d.name };
+  if (d.phone) customer.phone_number = d.phone;
   FlutterwaveCheckout({
     public_key: (window.LISAF_CONFIG?.flutterwavePublicKey || ""),
     tx_ref:     "LISAF-FLW-" + Date.now(),
     amount:     d.amount,
     currency:   cur.code,
+    country:    cur.country,
     payment_options: cur.options,
-    customer: { email: d.email, phone_number: d.phone, name: d.name },
-    customizations: { title:"Lift and Serve All Foundation", description:"Donation to support children's education", logo:"logo.png" },
+    customer,
+    customizations: {
+      title: "Lift and Serve All Foundation",
+      description: "Donation to support children's education",
+      logo: "https://liftandserveallfoundation.com/favicon.png"
+    },
     callback: function(res) {
       if (res.status === "successful") {
         window.saveDonationRecord?.('flutterwave', d, res);
@@ -315,6 +330,7 @@ async function runFlutterwave(d) {
     onclose: function(){}
   });
 }
+*/
 
 async function loadDonateFxRates() {
   try {

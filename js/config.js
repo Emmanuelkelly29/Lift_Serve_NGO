@@ -16,6 +16,7 @@ window.LISAF_CONFIG = {
   adminPassword: "LISAFadmin2025",
 
   flutterwavePublicKey: "FLWPUBK-1250ff250ab85f5a4355b68cd1604c95-X",
+  flutterwaveDonationUrl: "https://flutterwave.com/donate/ta4uslpu3qak",
 
   cloudinary: {
     cloudName: "dedskziix",
