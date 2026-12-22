@@ -1,3 +1,5 @@
+const FLUTTERWAVE_DONATION_URL = 'https://flutterwave.com/donate/ta4uslpu3qak';
+
 /* ──────────────────────────────
    MULTI-PAGE NAVIGATION
 ────────────────────────────── */
@@ -6,7 +8,7 @@ const PAGE_URLS = {
   about: 'about.html',
   programs: 'programs.html',
   involved: 'involved.html',
-  donate: 'donate.html',
+  donate: FLUTTERWAVE_DONATION_URL,
   news: 'news.html',
   contact: 'contact.html',
   faqs: 'faqs.html'
@@ -14,6 +16,10 @@ const PAGE_URLS = {
 
 function showPage(name) {
   const url = PAGE_URLS[name] || 'index.html';
+  if (name === 'donate') {
+    window.location.href = url;
+    return;
+  }
   // Same page: scroll top; otherwise navigate
   const current = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
   if (current === url.toLowerCase() || (name === 'home' && (current === '' || current === 'index.html'))) {
@@ -72,9 +78,7 @@ document.addEventListener('click', e => {
   if (menu.classList.contains('open') && !menu.contains(e.target) && !ham.contains(e.target)) closeMenu();
 });
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-   FAQ ACCORDION
-â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 function toggleFaq(q) {
   const answer = q.nextElementSibling;
   const isOpen = answer.classList.contains('open');
@@ -229,12 +233,9 @@ function ensureModalCurrencySelect() {
   heading.insertAdjacentElement('afterend', wrap);
 }
 function openDonateModal() {
-  ensureModalCurrencySelect();
-  fillCurrencySelect(document.getElementById('modalCurrency'));
-  refreshDonateAmountLabels();
-  document.getElementById('donateModalOverlay').classList.add('active');
+  window.location.href = window.LISAF_CONFIG?.flutterwaveDonationUrl || FLUTTERWAVE_DONATION_URL;
 }
-function closeDonateModal(){ document.getElementById('donateModalOverlay').classList.remove('active'); }
+function closeDonateModal(){ document.getElementById('donateModalOverlay')?.classList.remove('active'); }
 document.getElementById('donateModalOverlay')?.addEventListener('click', e => { if (e.target === e.currentTarget) closeDonateModal(); });
 function setModalAmount(n, btn) {
   modalUsdPreset = n;
@@ -288,7 +289,7 @@ async function ensureFlutterwave() {
 }
 
 
-async function runFlutterwave(d) {
+function runFlutterwave(d) {
   const donationUrl = window.LISAF_CONFIG?.flutterwaveDonationUrl
     || "https://flutterwave.com/donate/ta4uslpu3qak";
   window.location.href = donationUrl;
@@ -313,11 +314,37 @@ window.addEventListener('DOMContentLoaded', () => {
   document.getElementById('modalCustomAmt')?.addEventListener('input', () => { modalUsdPreset = 0; });
   refreshDonateAmountLabels();
   loadDonateFxRates();
+
+  const donationUrl = window.LISAF_CONFIG?.flutterwaveDonationUrl || FLUTTERWAVE_DONATION_URL;
+  document.querySelectorAll('a').forEach(link => {
+    const label = link.textContent?.trim().toLowerCase() || '';
+    const href = link.getAttribute('href') || '';
+    if (href === 'donate.html' || link.dataset.page === 'donate' || label === 'donate') {
+      link.href = donationUrl;
+      link.removeAttribute('data-page');
+    }
+  });
 });
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-   DONATE PAGE AMOUNT BUTTONS
-â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
-// Newsletter form on news page feeds the same Firebase function
-document.getElementById('newsletterEmailNews')?.addEventListener('change', () => {});
+document.addEventListener('click', event => {
+  const control = event.target.closest?.('a, button, [onclick]');
+  if (!control) return;
+
+  const label = control.textContent?.trim().toLowerCase() || '';
+  const href = control.getAttribute('href') || '';
+  const onclick = control.getAttribute('onclick') || '';
+  const isDonateControl = href === 'donate.html'
+    || control.dataset?.page === 'donate'
+    || (label === 'donate' || label === 'donate now')
+    || onclick.includes('openDonateModal')
+    || onclick.includes('triggerDonateFlutterwave')
+    || onclick.includes('modalPayFlutterwave')
+    || onclick.includes("showPage('donate')");
+
+  if (isDonateControl) {
+    event.preventDefault();
+    event.stopPropagation();
+    window.location.href = window.LISAF_CONFIG?.flutterwaveDonationUrl || FLUTTERWAVE_DONATION_URL;
+  }
+});
 
